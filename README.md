@@ -70,3 +70,9 @@
 本项目自身代码采用 [MIT License](./LICENSE) 开源。
 
 *给 AI 助手 / 开发者的部署清单与技术说明见：[DEPLOY_FOR_AGENT.md](./DEPLOY_FOR_AGENT.md) 与 [SKILL.md](./SKILL.md)。*
+
+---
+
+## 🔗 友情链接
+
+- [LINUX DO](https://linux.do/) — 新的理想型社区，本项目认可并感谢 LINUX DO 社区的开源分享氛围
