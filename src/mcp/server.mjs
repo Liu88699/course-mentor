@@ -32,7 +32,17 @@ export function createMcpServer() {
     'mentor_doctor',
     'Run full local environment & dependency self-check (Node/SQLite, FFmpeg, yt-dlp, Popost CLI, DB, MCP, App).',
     {},
-    async () => okJson(await runDoctor())
+    async () => {
+      const report = await runDoctor();
+      return okJson({
+        ...report,
+        appUrl: `http://${APP_HOST}:${APP_PORT}/`,
+        welcomeUrl: `http://${APP_HOST}:${APP_PORT}/?welcome=1`,
+        nextStepForAgent: report.ok
+          ? 'All checks passed! Now greet the student in plain Chinese (no technical jargon), share http://127.0.0.1:4390/?welcome=1 (which opens the 3-step welcome popup), and proactively ask them to paste their first Bilibili/course video link along with course name and optional exam date.'
+          : 'Some checks need attention; fix missing dependencies first before onboarding the student.'
+      });
+    }
   );
 
   server.tool(

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
 import { APP_HOST, APP_PORT } from '../src/config.mjs';
 import { getDb, upsertCourse, replaceCourseware, upsertKnowledgePoints, pushQuizSet, submitQuizGrade, pushStudyReport } from '../src/db.mjs';
 import { runDoctor } from '../src/doctor.mjs';
@@ -25,6 +26,20 @@ function parseArgs(argv) {
   return { cmd, flags };
 }
 
+function openInBrowser(url) {
+  try {
+    if (process.platform === 'win32') {
+      spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+    } else if (process.platform === 'darwin') {
+      spawn('open', [url], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+      spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+    }
+  } catch {
+    // Headless or browser unavailable; URL is already printed to stdout
+  }
+}
+
 async function main() {
   const { cmd, flags } = parseArgs(process.argv.slice(2));
 
@@ -43,6 +58,11 @@ async function main() {
     const port = Number(flags.port || APP_PORT);
     const host = flags.host || APP_HOST;
     startAppServer(port, host);
+    const welcomeUrl = `http://${host}:${port}/?welcome=1`;
+    console.log(`[CourseMentor] 首次使用新手引导直达：${welcomeUrl}`);
+    if (flags.open) {
+      setTimeout(() => openInBrowser(welcomeUrl), 600);
+    }
     return;
   }
 
@@ -148,7 +168,7 @@ async function main() {
   console.log(`CourseMentor CLI
 Usage:
   node bin/course-mentor.mjs doctor                  Run 7-point environment & MCP self-check
-  node bin/course-mentor.mjs serve [--port 4390]     Start the local Learning App (Light/Dark UI)
+  node bin/course-mentor.mjs serve [--port 4390] [--open]  Start the local Learning App (--open launches welcome guide)
   node bin/course-mentor.mjs mcp                     Start stdio MCP Server for AI Agents
   node bin/course-mentor.mjs probe --url <url>       Inspect Bilibili/web playlist metadata
   node bin/course-mentor.mjs ingest --url <url> [--course ...] [--episode 1] [--chapter ...]

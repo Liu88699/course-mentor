@@ -61,6 +61,7 @@
             <span class="pulse-dot"></span>
             <span id="mcp-pill-text">已连上 AI 助手</span>
           </div>
+          <button id="btn-open-onboarding" class="btn-primary">📥 发网课给 AI</button>
           <button id="btn-topbar-guide" class="btn-ghost">💬 怎么跟 AI 说话</button>
           <button id="btn-theme-toggle" class="btn-theme" title="切换白天 / 护眼黑夜模式">
             <span id="theme-icon">🌙</span>
@@ -157,6 +158,74 @@
           <button type="submit" class="btn-primary">添加科目</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Post-Deployment Welcome & Quick Video-Send Modal -->
+  <div id="modal-onboarding" class="modal-backdrop hidden">
+    <div class="modal-card modal-onboard">
+      <div class="onboard-hero">
+        <div class="onboard-hero-top">
+          <span class="pill pill-green" id="onboard-status-badge">✅ 本地运行正常 · 已连上 AI 助手</span>
+          <button id="modal-onboard-close" class="btn-ghost" title="关闭窗口">✕</button>
+        </div>
+        <h3 id="onboard-title">🎉 软件已装好，3 步开始期末复习！</h3>
+        <p id="onboard-subtitle" class="onboard-sub">
+          不用懂任何代码：选好科目、贴上 B 站或抖音网课链接，一键复制发给你的 AI 助手，它看完课会自动把原版板书、图文课件、必考点和练习题推回这里。
+        </p>
+      </div>
+
+      <div class="onboard-steps">
+        <!-- Step 1 -->
+        <div class="onboard-block">
+          <div class="onboard-step-head">
+            <span class="step-badge">1</span>
+            <span>这节网课属于哪门科目？</span>
+          </div>
+          <div id="onboard-course-chips" class="onboard-chips"></div>
+          <div class="form-row-2" style="margin-top:8px;">
+            <input id="onboard-course-input" type="text" placeholder="输入科目名，例如：高等数学(上)" />
+            <input id="onboard-exam-input" type="date" title="可选：填写期末考试日期，软件自动倒计时" />
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="onboard-block">
+          <div class="onboard-step-head">
+            <span class="step-badge">2</span>
+            <span>粘贴你的网课链接（支持整段 B 站 / 抖音分享文案，或本地视频路径）</span>
+          </div>
+          <input id="onboard-url-input" type="text" placeholder="直接粘贴链接，例如：https://www.bilibili.com/video/BV11XhF6REBv/?p=1" />
+          <div id="onboard-url-hint" class="onboard-url-hint">💡 暂时手头没链接也没关系，留空一样可以生成现成模板，等发给 AI 时再贴链接。</div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="onboard-block onboard-preview-block">
+          <div class="onboard-step-head">
+            <span class="step-badge">3</span>
+            <span>一键复制下面这段话，发给你的 AI 助手即可！</span>
+          </div>
+          <div id="onboard-prompt-preview" class="prompt-text"></div>
+          <div id="onboard-after-copy" class="onboard-next-tip hidden">
+            ✨ <strong>已复制到剪贴板！</strong> 现在切回你的 AI 对话框<strong>粘贴并发送</strong>，AI 看完网课后，这个网页会自动弹出整理好的课件和考点（无需手动刷新）。
+          </div>
+        </div>
+      </div>
+
+      <div class="onboard-footer">
+        <label class="onboard-check">
+          <input type="checkbox" id="onboard-dont-show" />
+          <span>下次打开不再自动弹出</span>
+        </label>
+        <div class="onboard-actions">
+          <button type="button" id="btn-onboard-create-course" class="btn-ghost" title="先在左侧边栏建好这门科目">＋ 先建好这门课</button>
+          <button type="button" id="btn-onboard-skip" class="btn-ghost">先随便逛逛</button>
+          <button type="button" id="btn-onboard-copy" class="btn-primary">📋 一键复制，发给 AI 开始学</button>
+        </div>
+      </div>
+      <div class="onboard-safe-note">
+        🔒 笔记与板书仅保存在你的电脑本地；仅限个人复习使用，AI 生成的总结与答案请结合教材和老师板书核对。
+      </div>
     </div>
   </div>
 

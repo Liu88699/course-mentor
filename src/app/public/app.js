@@ -153,6 +153,7 @@
   // =========================================================================
   // Data Fetching & Live Auto-Refresh
   // =========================================================================
+  let onboardingAutoChecked = false;
   async function loadState(preserveSelection = true) {
     const res = await fetch('/api/state');
     const json = await res.json();
@@ -162,6 +163,10 @@
       if (!state.selectedCourseId) state.showGuide = true;
     }
     renderAll();
+    if (!onboardingAutoChecked) {
+      onboardingAutoChecked = true;
+      maybeAutoOpenOnboarding();
+    }
   }
 
   function connectSSE() {
@@ -278,7 +283,10 @@
     }
 
     const chapterRows = chapters.size === 0
-      ? `<div class="empty-box">这门课还没导入网课。把网课链接发给 AI，它学完后会自动把每一章的考点和进度发到这里！</div>`
+      ? `<div class="empty-box">
+          <div style="margin-bottom:12px;">这门课还没导入网课。点下面按钮贴上网课链接发给 AI，它学完后会自动把每一章的考点和进度发到这里！</div>
+          <button class="btn-primary js-open-onboard">📥 粘贴网课链接，发给 AI 开始学</button>
+        </div>`
       : [...chapters.entries()].map(([ch, list]) => {
           const avg = Math.round(list.reduce((a, b) => a + (b.mastery_score || 0), 0) / list.length);
           const barColor = avg >= 80 ? 'var(--green)' : avg >= 45 ? 'var(--amber)' : 'var(--red)';
@@ -376,9 +384,11 @@
       const p = `帮我学一下这节网课：[粘贴B站或网课链接]，归类到《${course.name}》。先把老师板书截图和讲课内容读一遍，帮我总结成干净准确的重点课件、逐段精校讲义和必考点发到复习软件里。`;
       return `<div class="empty-box">
         <h3>《${esc(course.name)}》还没有导入网课</h3>
-        <p>复制下面这句话，贴上网课链接发给 AI，它看完后会把重点总结、带板书的课件和精校讲义自动发到这里。</p>
-        <div class="prompt-text" style="max-width:680px;margin:14px auto;">${esc(p)}</div>
-        <button class="btn-primary btn-copy-prompt" data-prompt="${esc(p)}">📋 复制这句话发给 AI</button>
+        <p>点下面按钮贴上你的 B 站 / 抖音网课链接，一键复制发给 AI，它看完后会把重点总结、带板书的课件和精校讲义自动发到这里。</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+          <button class="btn-primary js-open-onboard">📥 粘贴网课链接发给 AI</button>
+          <button class="btn-ghost btn-copy-prompt" data-prompt="${esc(p)}">📋 直接复制模板话术</button>
+        </div>
       </div>`;
     }
 
@@ -829,7 +839,10 @@
 
     return `
       <div class="guide-hero">
-        <span class="pill pill-blue" style="margin-bottom:8px;">30 秒看懂怎么用</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="pill pill-blue">30 秒看懂怎么用</span>
+          <button class="btn-primary js-open-onboard">📥 立刻贴一条网课链接发给 AI</button>
+        </div>
         <h2>你只需要在聊天窗口跟 AI 说话，笔记和进度会自动出现在这里</h2>
         <p style="margin:0;color:var(--text-secondary);font-size:14px;line-height:1.65;">
           不用自己手动抄笔记、截 PPT、算进度。下面 4 件事，照着做就能立刻得到对应结果：
@@ -919,6 +932,10 @@
       btn.addEventListener('click', () => copyText(btn.dataset.prompt));
     });
 
+    main.querySelectorAll('.js-open-onboard').forEach(btn => {
+      btn.addEventListener('click', () => openOnboardingModal('ingest'));
+    });
+
     main.querySelectorAll('[data-cwmode]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.cwMode = btn.dataset.cwmode;
@@ -988,6 +1005,166 @@
     renderSidebar();
     renderTopbar();
     renderMain();
+  }
+
+  // =========================================================================
+  // Post-Deployment Welcome & Quick Video-Send Modal
+  // =========================================================================
+  const PRESET_SUBJECTS = [
+    { name: '高等数学(上)', icon: '📐', category: '公共数学', color: '#2563EB' },
+    { name: '线性代数', icon: '🔢', category: '公共数学', color: '#0D9488' },
+    { name: '概率论与数理统计', icon: '🎲', category: '公共数学', color: '#7C3AED' },
+    { name: '数据结构', icon: '💻', category: '计算机核心', color: '#2563EB' },
+    { name: '大学物理', icon: '⚛️', category: '理工专业必修', color: '#D97706' },
+    { name: '中国近现代史纲要', icon: '🏛️', category: '公共政治/英语', color: '#E11D48' }
+  ];
+
+  function extractCleanVideoInput(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return { raw: '', url: '', label: '' };
+    const urlMatch = text.match(/https?:\/\/[^\s"'<>）)]+/i);
+    if (urlMatch) {
+      let url = urlMatch[0];
+      if (/bilibili\.com|b23\.tv/i.test(url)) {
+        try {
+          const u = new URL(url);
+          if (/bilibili\.com\/video\//i.test(url)) {
+            const p = u.searchParams.get('p');
+            const clean = new URL(`${u.origin}${u.pathname}`);
+            if (p) clean.searchParams.set('p', p);
+            url = clean.toString();
+          }
+        } catch {}
+        const pMatch = url.match(/[?&]p=(\d+)/i);
+        const ep = pMatch ? `第 ${pMatch[1]} 集` : 'B 站网课';
+        return { raw: text, url, label: `✅ 已自动识别 ${ep} 链接（杂乱分享文案与追踪参数已自动清洗）` };
+      }
+      if (/douyin\.com/i.test(url)) {
+        return { raw: text, url, label: '✅ 已自动识别抖音视频链接' };
+      }
+      if (/youtube\.com|youtu\.be/i.test(url)) {
+        return { raw: text, url, label: '✅ 已自动识别 YouTube 视频链接' };
+      }
+      return { raw: text, url, label: '✅ 已识别网页视频链接' };
+    }
+    if (/\.(mp4|mkv|mov|flv|webm)$/i.test(text) || /^[a-z]:\\/i.test(text) || text.startsWith('/')) {
+      return { raw: text, url: text, label: '✅ 已识别本地视频文件路径' };
+    }
+    return { raw: text, url: text, label: '💡 没检测到网址，将按你输入的文字原样发给 AI' };
+  }
+
+  function buildOnboardingPrompt() {
+    const courseName = (document.getElementById('onboard-course-input')?.value || '').trim() || '高等数学(上)';
+    const examDate = (document.getElementById('onboard-exam-input')?.value || '').trim();
+    const rawUrl = document.getElementById('onboard-url-input')?.value || '';
+    const parsed = extractCleanVideoInput(rawUrl);
+
+    const hintEl = document.getElementById('onboard-url-hint');
+    if (hintEl) {
+      if (parsed.label) {
+        hintEl.textContent = parsed.label;
+        hintEl.classList.toggle('detected', parsed.label.startsWith('✅'));
+      } else {
+        hintEl.textContent = '💡 暂时手头没链接也没关系，留空一样可以生成现成模板，等发给 AI 时再贴链接。';
+        hintEl.classList.remove('detected');
+      }
+    }
+
+    const examPart = examDate ? `，期末考试日期是 ${examDate}` : '';
+    const linkPart = parsed.url ? parsed.url : '[在这里粘贴你的 B 站 / 抖音网课链接]';
+    const prompt = `请帮我学一下这节网课：${linkPart} ，归类到《${courseName}》${examPart}。先把老师原版板书截图和讲课内容读一遍，对照板书修正语音错别字，然后把本节课 AI 核心总结、带板书的图文课件、逐段精校讲义、期末必考点和 3 道分层练习题全部发到我的复习软件里！`;
+
+    const previewEl = document.getElementById('onboard-prompt-preview');
+    if (previewEl) previewEl.textContent = prompt;
+    return { prompt, courseName, examDate, parsed };
+  }
+
+  function renderOnboardingChips(selectedName) {
+    const wrap = document.getElementById('onboard-course-chips');
+    if (!wrap) return;
+    const existing = (state.data?.courses || []).map(c => ({
+      name: c.name,
+      icon: c.icon || '📘',
+      exam_date: c.exam_date || '',
+      isExisting: true
+    }));
+    const seen = new Set(existing.map(x => x.name));
+    const chips = [
+      ...existing,
+      ...PRESET_SUBJECTS.filter(p => !seen.has(p.name)).map(p => ({ ...p, exam_date: '', isExisting: false }))
+    ].slice(0, 8);
+
+    wrap.innerHTML = chips.map(ch => `
+      <button type="button" class="onboard-chip${ch.name === selectedName ? ' active' : ''}" data-cname="${esc(ch.name)}" data-cexam="${esc(ch.exam_date || '')}">
+        ${esc(ch.icon)} ${esc(ch.name)}${ch.isExisting ? ' · 已有' : ''}
+      </button>
+    `).join('');
+
+    wrap.querySelectorAll('.onboard-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('onboard-course-input').value = btn.dataset.cname;
+        if (btn.dataset.cexam) {
+          document.getElementById('onboard-exam-input').value = btn.dataset.cexam;
+        }
+        renderOnboardingChips(btn.dataset.cname);
+        buildOnboardingPrompt();
+      });
+    });
+  }
+
+  function openOnboardingModal(mode = 'welcome') {
+    const modal = document.getElementById('modal-onboarding');
+    if (!modal) return;
+    const hasVideos = (state.data?.videos?.length || 0) > 0;
+    const titleEl = document.getElementById('onboard-title');
+    const subEl = document.getElementById('onboard-subtitle');
+    const afterEl = document.getElementById('onboard-after-copy');
+    const copyBtn = document.getElementById('btn-onboard-copy');
+    const dontShow = document.getElementById('onboard-dont-show');
+
+    if (mode === 'welcome' || !hasVideos) {
+      titleEl.textContent = '🎉 软件已装好，3 步开始期末复习！';
+      subEl.textContent = '不用懂任何代码：选好科目、贴上 B 站或抖音网课链接，一键复制发给你的 AI 助手，它看完课会自动把原版板书、图文课件、必考点和练习题推回这里。';
+    } else {
+      titleEl.textContent = '📥 把新网课发给 AI 学习';
+      subEl.textContent = '选好归属科目、粘贴新的一集网课链接，一键复制发给 AI 助手，学完后会自动同步到对应科目里。';
+    }
+
+    const activeCourse = (state.data?.courses || []).find(c => c.id === state.selectedCourseId) || state.data?.courses?.[0];
+    const defaultName = activeCourse?.name || '高等数学(上)';
+    document.getElementById('onboard-course-input').value = defaultName;
+    document.getElementById('onboard-exam-input').value = activeCourse?.exam_date || '';
+    document.getElementById('onboard-url-input').value = '';
+    if (afterEl) afterEl.classList.add('hidden');
+    if (copyBtn) copyBtn.textContent = '📋 一键复制，发给 AI 开始学';
+    if (dontShow) dontShow.checked = localStorage.getItem('cm_onboarded_v1') === '1';
+
+    renderOnboardingChips(defaultName);
+    buildOnboardingPrompt();
+    modal.classList.remove('hidden');
+  }
+
+  function closeOnboardingModal(remember = false) {
+    const modal = document.getElementById('modal-onboarding');
+    if (modal) modal.classList.add('hidden');
+    const dontShow = document.getElementById('onboard-dont-show');
+    if (remember || dontShow?.checked) {
+      localStorage.setItem('cm_onboarded_v1', '1');
+    }
+  }
+
+  function maybeAutoOpenOnboarding() {
+    const params = new URLSearchParams(window.location.search);
+    const forceWelcome = params.get('welcome') === '1' || params.get('onboarding') === '1';
+    const hasDismissed = localStorage.getItem('cm_onboarded_v1') === '1';
+    const hasAnyVideo = (state.data?.videos?.length || 0) > 0;
+    if (forceWelcome || (!hasDismissed && !hasAnyVideo)) {
+      openOnboardingModal('welcome');
+      if (forceWelcome && window.history?.replaceState) {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    }
   }
 
   // =========================================================================
@@ -1065,6 +1242,54 @@
     };
     document.getElementById('btn-open-guide').addEventListener('click', openGuide);
     document.getElementById('btn-topbar-guide').addEventListener('click', openGuide);
+
+    // Post-deployment welcome / quick video-send modal controls
+    document.getElementById('btn-open-onboarding')?.addEventListener('click', () => openOnboardingModal('ingest'));
+    document.getElementById('modal-onboard-close')?.addEventListener('click', () => closeOnboardingModal(false));
+    document.getElementById('btn-onboard-skip')?.addEventListener('click', () => closeOnboardingModal(true));
+    document.getElementById('modal-onboarding')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-onboarding') closeOnboardingModal(false);
+    });
+    document.getElementById('onboard-course-input')?.addEventListener('input', (e) => {
+      renderOnboardingChips(e.target.value.trim());
+      buildOnboardingPrompt();
+    });
+    document.getElementById('onboard-exam-input')?.addEventListener('change', buildOnboardingPrompt);
+    document.getElementById('onboard-url-input')?.addEventListener('input', buildOnboardingPrompt);
+    document.getElementById('btn-onboard-copy')?.addEventListener('click', async () => {
+      const { prompt } = buildOnboardingPrompt();
+      await copyText(prompt, '✅ 已复制！快去粘贴发给你的 AI 助手吧');
+      const afterEl = document.getElementById('onboard-after-copy');
+      const copyBtn = document.getElementById('btn-onboard-copy');
+      if (afterEl) afterEl.classList.remove('hidden');
+      if (copyBtn) copyBtn.textContent = '✅ 已复制！再去发给 AI';
+      localStorage.setItem('cm_onboarded_v1', '1');
+    });
+    document.getElementById('btn-onboard-create-course')?.addEventListener('click', async () => {
+      const { courseName, examDate } = buildOnboardingPrompt();
+      const preset = PRESET_SUBJECTS.find(p => p.name === courseName);
+      const res = await fetch('/api/courses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: courseName,
+          category: preset?.category || '专业必修',
+          icon: preset?.icon || '📘',
+          color: preset?.color || '#2563EB',
+          exam_date: examDate || ''
+        })
+      });
+      const json = await res.json();
+      if (json.ok) {
+        state.selectedCourseId = json.course.id;
+        state.showGuide = false;
+        showToast(`✅ 已在左侧建好科目：${json.course.name}`);
+        await loadState(true);
+        renderOnboardingChips(json.course.name);
+      } else {
+        showToast(`❌ ${json.error || '创建失败'}`);
+      }
+    });
 
     document.getElementById('btn-open-doctor').addEventListener('click', openDoctorModal);
     document.getElementById('btn-rerun-doctor').addEventListener('click', openDoctorModal);
