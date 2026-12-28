@@ -3,248 +3,234 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>课导 · 大学生期末复习 AI 导师</title>
+  <meta name="theme-color" content="#f3f0e9" />
+  <meta name="description" content="课导 CourseMentor：把网课、老师板书、考点与错题整理成安静的期末复习空间。" />
+  <title>课导 · 安安静静，把期末学明白</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body data-tab="overview" data-view="course">
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 6.5C10.2 4.9 7.7 4.2 4 4.8v13.4c3.7-.6 6.2.1 8 1.7 1.8-1.6 4.3-2.3 8-1.7V4.8c-3.7-.6-6.2.1-8 1.7Z"/><path d="M12 6.5v13.4M8 9.5h1M15 9.5h1M8 13h1M15 13h1"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.2 4.9 7.7 4.2 4 4.8v13.4c3.7-.6 6.2.1 8 1.7 1.8-1.6 4.3-2.3 8-1.7V4.8c-3.7-.6-6.2.1-8 1.7Z"/><path d="M12 6.5v13.4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z"/><path d="M13 20h7"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m7 14 4-4 3 3 5-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7.5v6M7.5 10.5h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-6a3 3 0 0 1-1-2V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v8Z"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8a7 7 0 0 1 11.6-2L20 8M4 16l2.3 2A7 7 0 0 0 18 16"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.4 3.2 7.4 7.5 9 4.3-1.6 7.5-4.6 7.5-9V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-7-7-4 18-7Z"/><path d="m10 14 5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+  </svg>
+
   <div class="app-shell">
-    <!-- Left Course Sidebar -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-logo">🎓</div>
-        <div class="brand-text">
-          <div class="brand-name">课导 <span class="brand-cn">期末复习</span></div>
-          <div class="brand-sub">AI 先学网课 · 再精准教你</div>
-        </div>
-      </div>
+    <aside class="sidebar" id="sidebar" aria-label="科目与工具导航">
+      <a class="brand" href="#" id="brand-home" aria-label="课导首页">
+        <span class="brand-mark"><svg class="icon"><use href="#i-logo"></use></svg></span>
+        <span class="brand-copy"><strong>课导</strong><small>CourseMentor</small></span>
+      </a>
 
       <div class="sidebar-section-head">
-        <span>我的期末科目</span>
-        <button id="btn-new-course" class="btn-icon-sm" title="添加一门新科目">＋ 加科目</button>
+        <span>我的科目</span>
+        <button id="btn-new-course" class="icon-button subtle" type="button" title="添加科目" aria-label="添加科目">
+          <svg class="icon"><use href="#i-plus"></use></svg>
+        </button>
       </div>
 
-      <nav id="course-list" class="course-list"></nav>
+      <nav id="course-list" class="course-list" aria-label="科目列表"></nav>
 
       <div class="sidebar-footer">
-        <button id="btn-open-guide" class="nav-utility-btn">
-          <span>📖</span>
-          <div>
-            <div class="u-title">使用教程与提问模板</div>
-            <div class="u-sub">点开看：我做什么 → 得到什么</div>
-          </div>
+        <button id="btn-open-guide" class="nav-utility" type="button">
+          <svg class="icon"><use href="#i-message"></use></svg>
+          <span><strong>教程与提问模板</strong><small>你做什么，就会得到什么</small></span>
         </button>
-        <button id="btn-open-doctor" class="nav-utility-btn">
-          <span>🔧</span>
-          <div>
-            <div class="u-title">检查软件是否正常</div>
-            <div class="u-sub">一键看看各项功能有没有装好</div>
-          </div>
+        <button id="btn-open-doctor" class="nav-utility" type="button">
+          <svg class="icon"><use href="#i-shield"></use></svg>
+          <span><strong>检查软件是否正常</strong><small>一键看看各项功能</small></span>
         </button>
       </div>
+      <div class="sidebar-note"><svg class="icon"><use href="#i-shield"></use></svg><span>内容仅保存在这台电脑</span></div>
     </aside>
 
-    <!-- Right Main Workspace -->
+    <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
+
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
+          <button id="btn-sidebar-toggle" class="icon-button menu-button" type="button" aria-label="打开科目菜单" aria-expanded="false">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
           <div id="active-course-badge" class="course-title-row">
-            <span class="active-icon">📘</span>
-            <div>
+            <span id="active-course-icon" class="active-icon" aria-hidden="true">✦</span>
+            <div class="course-title-copy">
               <h1 id="active-course-name">欢迎使用课导</h1>
-              <div id="active-course-meta" class="meta-line">把网课链接发给你的 AI 助手，整理好的课件与考点会自动出现在这里</div>
+              <div id="active-course-meta" class="meta-line">把网课交给 AI，整理好的课件与考点会安静地出现在这里</div>
             </div>
           </div>
         </div>
-        <div class="topbar-right">
-          <div id="mcp-pill" class="mcp-pill" title="AI 整理好课件、批改完题目后会自动同步到这里">
-            <span class="pulse-dot"></span>
-            <span id="mcp-pill-text">已连上 AI 助手</span>
+
+        <div class="topbar-actions">
+          <div id="mcp-pill" class="sync-status" title="AI 整理好课件、批改完题目后会自动同步到这里">
+            <span class="sync-dot"></span><span id="mcp-pill-text">正在连接 AI 助手</span>
           </div>
-          <button id="btn-open-onboarding" class="btn-primary">📥 发网课给 AI</button>
-          <button id="btn-topbar-guide" class="btn-ghost">💬 怎么跟 AI 说话</button>
-          <button id="btn-theme-toggle" class="btn-theme" title="切换白天 / 护眼黑夜模式">
-            <span id="theme-icon">🌙</span>
+          <button id="btn-open-onboarding" class="button primary compact" type="button" aria-label="发网课给 AI">
+            <svg class="icon"><use href="#i-send"></use></svg><span>发网课给 AI</span>
+          </button>
+          <button id="btn-topbar-guide" class="button ghost compact icon-only-mobile" type="button">
+            <svg class="icon"><use href="#i-message"></use></svg><span>提问模板</span>
+          </button>
+          <button id="btn-theme-toggle" class="icon-button theme-toggle" type="button" title="切换白天 / 护眼黑夜模式" aria-label="切换白天 / 护眼黑夜模式">
+            <svg class="icon" id="theme-icon"><use href="#i-moon"></use></svg>
             <span id="theme-label">黑夜</span>
           </button>
         </div>
       </header>
 
-      <!-- Tab Bar (Hidden when viewing Tutorial) -->
-      <div id="course-tabs" class="tabs-bar">
-        <button class="tab-btn active" data-tab="overview">📊 复习总览</button>
-        <button class="tab-btn" data-tab="courseware">📑 课件与板书讲义</button>
-        <button class="tab-btn" data-tab="knowledge">🎯 考点与掌握度</button>
-        <button class="tab-btn" data-tab="quizzes">✍️ 刷题与错题本</button>
-        <button class="tab-btn" data-tab="reports">📈 学习报告</button>
+      <div id="course-tabs" class="tabs-bar" role="tablist" aria-label="学习页面">
+        <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true" aria-controls="main-content"><svg class="icon"><use href="#i-grid"></use></svg><span>复习总览</span></button>
+        <button class="tab-btn" data-tab="courseware" role="tab" aria-selected="false" aria-controls="main-content"><svg class="icon"><use href="#i-book"></use></svg><span>课件与板书讲义</span></button>
+        <button class="tab-btn" data-tab="knowledge" role="tab" aria-selected="false" aria-controls="main-content"><svg class="icon"><use href="#i-target"></use></svg><span>考点与掌握度</span></button>
+        <button class="tab-btn" data-tab="quizzes" role="tab" aria-selected="false" aria-controls="main-content"><svg class="icon"><use href="#i-pen"></use></svg><span>刷题与错题本</span></button>
+        <button class="tab-btn" data-tab="reports" role="tab" aria-selected="false" aria-controls="main-content"><svg class="icon"><use href="#i-chart"></use></svg><span>学习报告</span></button>
       </div>
 
-      <!-- Dynamic Main Content -->
-      <main id="main-content" class="main-content"></main>
+      <main id="main-content" class="main-content" tabindex="0"></main>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <svg class="icon"><use href="#i-check-circle"></use></svg><span id="toast-text"></span>
+  </div>
 
-  <!-- Image Lightbox Modal -->
-  <div id="lightbox" class="modal-backdrop hidden">
-    <div class="lightbox-card">
+  <div id="lightbox" class="lightbox" aria-hidden="true">
+    <div class="lightbox-backdrop" data-close-lightbox></div>
+    <div class="lightbox-card" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
       <div class="lightbox-head">
-        <span id="lightbox-caption">老师板书截图</span>
-        <button id="lightbox-close" class="btn-ghost">✕ 关闭</button>
+        <div><svg class="icon"><use href="#i-image"></use></svg><span id="lightbox-caption">老师原版板书</span></div>
+        <div class="lightbox-actions">
+          <button id="lightbox-zoom" class="button ghost compact" type="button"><svg class="icon"><use href="#i-zoom"></use></svg><span>放大查看</span></button>
+          <button id="lightbox-close" class="icon-button" type="button" aria-label="关闭板书大图"><svg class="icon"><use href="#i-close"></use></svg></button>
+        </div>
       </div>
-      <img id="lightbox-img" src="" alt="老师板书截图" />
+      <div class="lightbox-stage"><img id="lightbox-img" alt="老师原版板书" /></div>
+      <div class="lightbox-foot">滚轮缩放 · 点击空白处关闭</div>
     </div>
   </div>
 
-  <!-- New Course Modal -->
-  <div id="modal-course" class="modal-backdrop hidden">
-    <div class="modal-card">
+  <div id="modal-course" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card course-modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
       <div class="modal-head">
-        <h3>添加一门期末科目</h3>
-        <button id="modal-course-close" class="btn-ghost">✕</button>
+        <div><span class="modal-kicker">NEW COURSE</span><h2 id="course-modal-title">添加一门科目</h2></div>
+        <button id="modal-course-close" class="icon-button" type="button" aria-label="关闭添加科目窗口"><svg class="icon"><use href="#i-close"></use></svg></button>
       </div>
       <form id="form-new-course" class="form-grid">
-        <label>
-          <span>科目名称 *</span>
-          <input name="name" required placeholder="例如：高等数学(上) / 线性代数 / 数据结构" />
-        </label>
-        <div class="form-row-2">
-          <label>
-            <span>学科类别</span>
-            <select name="category">
-              <option value="公共数学">公共数学</option>
-              <option value="计算机核心">计算机核心</option>
-              <option value="理工专业必修">理工专业必修</option>
-              <option value="经管/人文必修">经管/人文必修</option>
-              <option value="公共政治/英语">公共政治/英语</option>
-            </select>
-          </label>
-          <label>
-            <span>期末考试日期</span>
-            <input type="date" name="exam_date" />
-          </label>
+        <label><span>科目名称</span><input name="name" required placeholder="例如：高等数学（上）、线性代数、数据结构" /></label>
+        <div class="form-row">
+          <label><span>学科类别</span><select name="category"><option value="公共数学">公共数学</option><option value="计算机核心">计算机核心</option><option value="理工专业必修">理工专业必修</option><option value="经管/人文必修">经管 / 人文必修</option><option value="公共政治/英语">公共政治 / 英语</option></select></label>
+          <label><span>期末考试日期</span><input type="date" name="exam_date" /></label>
         </div>
-        <div class="form-row-2">
-          <label>
-            <span>科目图标</span>
-            <select name="icon">
-              <option value="📐">📐 数学 / 推导</option>
-              <option value="💻">💻 计算机 / 代码</option>
-              <option value="⚛️">⚛️ 物理 / 理工</option>
-              <option value="🧪">🧪 化学 / 生物</option>
-              <option value="📚">📚 思政 / 人文</option>
-              <option value="🌐">🌐 外语 / 综合</option>
-            </select>
-          </label>
-          <label>
-            <span>卡片颜色</span>
-            <select name="color">
-              <option value="#2563EB">学院蓝</option>
-              <option value="#0D9488">薄荷绿</option>
-              <option value="#7C3AED">优雅紫</option>
-              <option value="#D97706">暖阳橙</option>
-              <option value="#E11D48">活力红</option>
-            </select>
-          </label>
+        <div class="form-row">
+          <label><span>科目标识</span><select name="icon"><option value="📐">数学 / 推导</option><option value="💻">计算机 / 代码</option><option value="⚛️">物理 / 理工</option><option value="🧪">化学 / 生物</option><option value="📚">思政 / 人文</option><option value="🌐">外语 / 综合</option></select></label>
+          <label><span>科目颜色</span><select name="color"><option value="#4f6f5f">松墨绿</option><option value="#5b6f94">雾霭蓝</option><option value="#8a6f8f">烟霞紫</option><option value="#a67c52">燕麦棕</option><option value="#a76358">陶土红</option></select></label>
         </div>
-        <label>
-          <span>复习计划备注</span>
-          <input name="description" placeholder="例如：期末重点刷完前 6 章，配合课后习题" />
-        </label>
-        <div class="modal-actions">
-          <button type="button" id="btn-cancel-course" class="btn-ghost">取消</button>
-          <button type="submit" class="btn-primary">添加科目</button>
-        </div>
+        <label><span>复习计划备注</span><input name="description" placeholder="例如：重点刷完前 6 章，配合课后习题" /></label>
+        <div class="modal-actions"><button type="button" id="btn-cancel-course" class="button ghost">取消</button><button type="submit" class="button primary"><svg class="icon"><use href="#i-plus"></use></svg>添加科目</button></div>
       </form>
     </div>
   </div>
 
-  <!-- Post-Deployment Welcome & Quick Video-Send Modal -->
-  <div id="modal-onboarding" class="modal-backdrop hidden">
-    <div class="modal-card modal-onboard">
-      <div class="onboard-hero">
-        <div class="onboard-hero-top">
-          <span class="pill pill-green" id="onboard-status-badge">✅ 本地运行正常 · 已连上 AI 助手</span>
-          <button id="modal-onboard-close" class="btn-ghost" title="关闭窗口">✕</button>
-        </div>
-        <h3 id="onboard-title">🎉 软件已装好，3 步开始期末复习！</h3>
-        <p id="onboard-subtitle" class="onboard-sub">
-          不用懂任何代码：选好科目、贴上 B 站或抖音网课链接，一键复制发给你的 AI 助手，它看完课会自动把原版板书、图文课件、必考点和练习题推回这里。
-        </p>
+  <div id="modal-onboarding" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card onboard-modal" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+      <div class="onboard-head">
+        <div class="onboard-status"><span class="sync-dot"></span><span id="onboard-status-text">本地运行正常 · 已连上 AI 助手</span></div>
+        <button id="modal-onboard-close" class="icon-button" type="button" aria-label="关闭欢迎与发送网课窗口"><svg class="icon"><use href="#i-close"></use></svg></button>
+      </div>
+      <div class="onboard-title-row">
+        <div><span class="modal-kicker">START HERE</span><h2 id="onboard-title">3 步，开始安安静静地期末复习</h2></div>
+        <p id="onboard-subtitle">选好科目，贴上网课链接。剩下的整理、排版和同步，交给 AI。</p>
       </div>
 
-      <div class="onboard-steps">
-        <!-- Step 1 -->
-        <div class="onboard-block">
-          <div class="onboard-step-head">
-            <span class="step-badge">1</span>
-            <span>这节网课属于哪门科目？</span>
-          </div>
-          <div id="onboard-course-chips" class="onboard-chips"></div>
-          <div class="form-row-2" style="margin-top:8px;">
-            <input id="onboard-course-input" type="text" placeholder="输入科目名，例如：高等数学(上)" />
-            <input id="onboard-exam-input" type="date" title="可选：填写期末考试日期，软件自动倒计时" />
-          </div>
+      <div class="onboard-layout">
+        <div class="onboard-form">
+          <section class="onboard-step">
+            <div class="step-heading"><span class="step-number">01</span><div><strong>这节网课属于哪门科目？</strong><small>选一个已有科目，或输入新名字</small></div></div>
+            <div id="onboard-course-chips" class="course-chips"></div>
+            <div class="onboard-input-row">
+              <input id="onboard-course-input" type="text" placeholder="输入科目名，例如：高等数学（上）" aria-label="科目名称" />
+              <input id="onboard-exam-input" type="date" title="可选：填写期末考试日期" aria-label="期末考试日期" />
+            </div>
+          </section>
+
+          <section class="onboard-step">
+            <div class="step-heading"><span class="step-number">02</span><div><strong>粘贴网课链接</strong><small>支持整段分享文案，会自动提取干净链接</small></div></div>
+            <textarea id="onboard-url-input" rows="2" placeholder="B 站 / 抖音链接，或一整段分享文案" aria-label="网课链接或分享文案"></textarea>
+            <div id="onboard-url-hint" class="field-hint">暂时没有链接也没关系，留空也能生成模板。</div>
+          </section>
         </div>
 
-        <!-- Step 2 -->
-        <div class="onboard-block">
-          <div class="onboard-step-head">
-            <span class="step-badge">2</span>
-            <span>粘贴你的网课链接（支持整段 B 站 / 抖音分享文案，或本地视频路径）</span>
-          </div>
-          <input id="onboard-url-input" type="text" placeholder="直接粘贴链接，例如：https://www.bilibili.com/video/BV11XhF6REBv/?p=1" />
-          <div id="onboard-url-hint" class="onboard-url-hint">💡 暂时手头没链接也没关系，留空一样可以生成现成模板，等发给 AI 时再贴链接。</div>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="onboard-block onboard-preview-block">
-          <div class="onboard-step-head">
-            <span class="step-badge">3</span>
-            <span>一键复制下面这段话，发给你的 AI 助手即可！</span>
-          </div>
-          <div id="onboard-prompt-preview" class="prompt-text"></div>
-          <div id="onboard-after-copy" class="onboard-next-tip hidden">
-            ✨ <strong>已复制到剪贴板！</strong> 现在切回你的 AI 对话框<strong>粘贴并发送</strong>，AI 看完网课后，这个网页会自动弹出整理好的课件和考点（无需手动刷新）。
-          </div>
-        </div>
+        <section class="onboard-step preview-step">
+          <div class="step-heading"><span class="step-number">03</span><div><strong>复制这句话，发给 AI</strong><small>已经替你写成大白话指令</small></div></div>
+          <div id="onboard-prompt-preview" class="prompt-preview"></div>
+          <div id="onboard-after-copy" class="copy-success"><svg class="icon"><use href="#i-check-circle"></use></svg><span><strong>已经复制好。</strong>切回 AI 对话框粘贴发送，整理好的内容会自动出现在这里。</span></div>
+        </section>
       </div>
 
       <div class="onboard-footer">
-        <label class="onboard-check">
-          <input type="checkbox" id="onboard-dont-show" />
-          <span>下次打开不再自动弹出</span>
-        </label>
+        <label class="check-label"><input type="checkbox" id="onboard-dont-show" /><span>下次打开不再自动弹出</span></label>
         <div class="onboard-actions">
-          <button type="button" id="btn-onboard-create-course" class="btn-ghost" title="先在左侧边栏建好这门科目">＋ 先建好这门课</button>
-          <button type="button" id="btn-onboard-skip" class="btn-ghost">先随便逛逛</button>
-          <button type="button" id="btn-onboard-copy" class="btn-primary">📋 一键复制，发给 AI 开始学</button>
+          <button type="button" id="btn-onboard-create-course" class="button ghost compact"><svg class="icon"><use href="#i-plus"></use></svg>先建好这门课</button>
+          <button type="button" id="btn-onboard-skip" class="button text compact">先随便逛逛</button>
+          <button type="button" id="btn-onboard-copy" class="button primary"><svg class="icon"><use href="#i-copy"></use></svg><span>一键复制，发给 AI</span></button>
         </div>
       </div>
-      <div class="onboard-safe-note">
-        🔒 笔记与板书仅保存在你的电脑本地；仅限个人复习使用，AI 生成的总结与答案请结合教材和老师板书核对。
-      </div>
+      <div class="onboard-safe"><svg class="icon"><use href="#i-shield"></use></svg><span>笔记与板书仅保存在你的电脑；AI 的总结请结合教材和老师板书核对。</span></div>
     </div>
   </div>
 
-  <!-- Health Check Modal -->
-  <div id="modal-doctor" class="modal-backdrop hidden">
-    <div class="modal-card modal-wide">
+  <div id="modal-doctor" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card doctor-modal" role="dialog" aria-modal="true" aria-labelledby="doctor-title">
       <div class="modal-head">
-        <h3>🔧 软件功能检查</h3>
-        <button id="modal-doctor-close" class="btn-ghost">✕</button>
+        <div><span class="modal-kicker">HEALTH CHECK</span><h2 id="doctor-title">软件功能检查</h2></div>
+        <button id="modal-doctor-close" class="icon-button" type="button" aria-label="关闭功能检查窗口"><svg class="icon"><use href="#i-close"></use></svg></button>
       </div>
-      <div id="doctor-body" class="doctor-body">正在逐项检查软件功能是否正常...</div>
-      <div class="modal-actions">
-        <button id="btn-rerun-doctor" class="btn-primary">重新检查</button>
-      </div>
+      <div id="doctor-body" class="doctor-body">正在逐项检查软件功能是否正常…</div>
+      <div class="modal-actions"><button id="btn-rerun-doctor" class="button primary"><svg class="icon"><use href="#i-refresh"></use></svg>重新检查</button></div>
     </div>
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
-  <script src="/app.js"></script>
+  <script defer src="/app.js"></script>
 </body>
 </html>
