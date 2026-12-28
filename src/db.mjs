@@ -236,6 +236,7 @@ export function touchSyncVersion(db, eventType, courseId = '', title = '', detai
 
 export function upsertCourse(db, input) {
   const ts = nowIso();
+  const nonEmpty = (v, fallback) => (v !== undefined && v !== null && String(v).trim() !== '' ? v : fallback);
   const existing = db.prepare('SELECT * FROM courses WHERE id = ? OR name = ?').get(input.id || '', input.name);
   if (existing) {
     db.prepare(`
@@ -243,17 +244,17 @@ export function upsertCourse(db, input) {
       SET name = ?, code = ?, category = ?, color = ?, icon = ?, exam_date = ?, description = ?, updated_at = ?
       WHERE id = ?
     `).run(
-      input.name || existing.name,
-      input.code ?? existing.code,
-      input.category ?? existing.category,
-      input.color ?? existing.color,
-      input.icon ?? existing.icon,
-      input.exam_date ?? existing.exam_date,
-      input.description ?? existing.description,
+      nonEmpty(input.name, existing.name),
+      nonEmpty(input.code, existing.code),
+      nonEmpty(input.category, existing.category),
+      nonEmpty(input.color, existing.color),
+      nonEmpty(input.icon, existing.icon),
+      nonEmpty(input.exam_date, existing.exam_date),
+      nonEmpty(input.description, existing.description),
       ts,
       existing.id
     );
-    touchSyncVersion(db, 'course_updated', existing.id, `更新课程：${input.name || existing.name}`, input.exam_date ? `考试日期：${input.exam_date}` : '');
+    touchSyncVersion(db, 'course_updated', existing.id, `更新课程：${nonEmpty(input.name, existing.name)}`, input.exam_date ? `考试日期：${input.exam_date}` : '');
     return db.prepare('SELECT * FROM courses WHERE id = ?').get(existing.id);
   }
   const id = input.id || makeId('crs');
@@ -279,10 +280,12 @@ export function upsertCourse(db, input) {
 export function upsertPlaylist(db, input) {
   const existing = db.prepare('SELECT * FROM playlists WHERE course_id = ? AND title = ?').get(input.course_id, input.title);
   if (existing) {
-    if (input.total_episodes && input.total_episodes !== existing.total_episodes) {
+    const nextTotal = Math.max(Number(existing.total_episodes) || 1, Number(input.total_episodes) || 1);
+    const nextInstructor = input.instructor || existing.instructor;
+    if (nextTotal !== existing.total_episodes || nextInstructor !== existing.instructor) {
       db.prepare('UPDATE playlists SET total_episodes = ?, instructor = ? WHERE id = ?').run(
-        input.total_episodes,
-        input.instructor || existing.instructor,
+        nextTotal,
+        nextInstructor,
         existing.id
       );
     }

@@ -55,8 +55,14 @@ function ensureBilibiliEpisodeParam(urlStr, episodeIndex) {
   if (!/bilibili\.com\/video\//i.test(urlStr)) return urlStr;
   try {
     const u = new URL(urlStr);
-    u.searchParams.set('p', String(episodeIndex));
-    return u.toString();
+    // Strip noisy tracking params (spm_id_from, vd_source, etc.) and keep canonical episode param
+    const clean = new URL(`${u.origin}${u.pathname}`);
+    if (episodeIndex && Number(episodeIndex) > 1) {
+      clean.searchParams.set('p', String(episodeIndex));
+    } else {
+      clean.searchParams.set('p', '1');
+    }
+    return clean.toString();
   } catch {
     return urlStr;
   }
@@ -65,7 +71,17 @@ function ensureBilibiliEpisodeParam(urlStr, episodeIndex) {
 export function probePlaylistInfo(urlStr) {
   const bins = resolveBinaries();
   if (!bins.ytDlp) throw new Error('yt-dlp is not installed. Run `npm run doctor` for install instructions.');
-  const raw = runExec(bins.ytDlp, ['--flat-playlist', '-J', urlStr], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let probeUrl = urlStr;
+  if (/bilibili\.com\/video\//i.test(urlStr)) {
+    try {
+      const u = new URL(urlStr);
+      // Strip ?p=N and tracking params so --flat-playlist returns the full multi-P episode count
+      probeUrl = `${u.origin}${u.pathname}`;
+    } catch {
+      // keep original
+    }
+  }
+  const raw = runExec(bins.ytDlp, ['--flat-playlist', '-J', probeUrl], { stdio: ['ignore', 'pipe', 'pipe'] });
   const data = JSON.parse(raw.replace(/^\uFEFF/, ''));
   return {
     id: data.id || '',
@@ -342,7 +358,14 @@ export async function ingestCourseVideo(db, options) {
   }
 
   const courseName = options.course || inferCourseName(playlistTitle || videoTitle);
-  const course = upsertCourse(db, {
+  const existingCourse = db.prepare('SELECT id FROM courses WHERE name = ?').get(courseName);
+  const course = upsertCourse(db, existingCourse ? {
+    name: courseName,
+    category: options.category,
+    icon: options.icon,
+    color: options.color,
+    exam_date: options.exam_date
+  } : {
     name: courseName,
     category: options.category || '公共数学',
     icon: options.icon || inferCourseIcon(courseName),
