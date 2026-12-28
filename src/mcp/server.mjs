@@ -118,10 +118,12 @@ export function createMcpServer() {
 
   server.tool(
     'push_courseware',
-    'Push AI-structured course summary & slide-anchored courseware pages (binding real Raw Vault slide keyframes & timestamps) directly to the CourseMentor App.',
+    'Push AI-summarized lecture overview, slide-anchored courseware pages (binding real board keyframes & KaTeX formulas), AND clean AI-corrected timestamped lecture notes (replacing raw ASR typos for the student) directly to the CourseMentor App.',
     {
       course_id: z.string().min(1),
       video_id: z.string().optional(),
+      overview_md: z.string().optional().describe('High-level summary of the whole lecture in clear student-friendly Markdown + KaTeX'),
+      exam_focus: z.array(z.string()).optional().describe('Top 3-6 exam highlights / traps emphasized by the lecturer'),
       pages: z.array(z.object({
         page_index: z.number().int().positive().optional(),
         section_title: z.string().min(1),
@@ -132,12 +134,27 @@ export function createMcpServer() {
         start_sec: z.number().optional(),
         end_sec: z.number().optional(),
         is_extension: z.boolean().optional().describe('True ONLY if explicitly adding textbook background beyond lecture')
-      })).min(1)
+      })).min(1),
+      lecture_notes: z.array(z.object({
+        seq: z.number().int().positive().optional(),
+        start_sec: z.number().optional(),
+        end_sec: z.number().optional(),
+        topic: z.string().min(1).describe('Short section title for this time range'),
+        content_md: z.string().min(1).describe('Clean, homophone-corrected faithful lecture notes based on both blackboard keyframes and speech (zero ASR typos)'),
+        image_path: z.string().optional()
+      })).optional().describe('Clean timestamped AI-corrected lecture notes shown beneath the blackboard gallery in place of raw noisy ASR')
     },
     async (args) => {
       const db = getDb();
       const ids = replaceCourseware(db, args);
-      return okJson({ ok: true, pushedPages: ids.length, ids, appUrl: `http://${APP_HOST}:${APP_PORT}/` });
+      return okJson({
+        ok: true,
+        pushedPages: ids.length,
+        pushedNotes: args.lecture_notes?.length || 0,
+        hasOverview: Boolean(args.overview_md),
+        ids,
+        appUrl: `http://${APP_HOST}:${APP_PORT}/`
+      });
     }
   );
 

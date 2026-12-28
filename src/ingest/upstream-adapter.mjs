@@ -88,6 +88,17 @@ function fetchSingleEpisodeMeta(ytDlp, urlStr, episodeIndex) {
  * - Major slide/board transition timestamps (`shots/NN.md` ## Motion events)
  * ZERO AI rewriting, ZERO fabrication!
  */
+/**
+ * Strip stray offline ASR control tokens (e.g. "language Chinese asr text") while keeping teacher speech verbatim.
+ */
+function cleanAsrNoise(text) {
+  return String(text || '')
+    .replace(/\blanguage\s+\w+\s+asr\s+text\b/gi, '')
+    .replace(/\basr\s+text\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function parsePopostDescribeChunk(describeDir, offsetSec) {
   const shots = [];
   const slideEvents = [];
@@ -105,11 +116,12 @@ function parsePopostDescribeChunk(describeDir, offsetSec) {
       if (section === 'beats') {
         // Format: `0 0.97-2.27 spoken only "好同学们大家好"`
         const m = line.match(/^\d+\s+(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s+.*?"([^"]+)"/);
-        if (m && m[3].trim()) {
+        const cleaned = m ? cleanAsrNoise(m[3]) : '';
+        if (m && cleaned) {
           rawBeats.push({
             start_sec: +(offsetSec + parseFloat(m[1])).toFixed(2),
             end_sec: +(offsetSec + parseFloat(m[2])).toFixed(2),
-            text: m[3].trim()
+            text: cleaned
           });
         }
       } else if (section === 'shots') {

@@ -96,6 +96,27 @@ export function initSchema(db) {
     -- ========================================================================
     -- LAYER B: AI-Derived Teaching Layer (Pushed via MCP, Cited to Layer A)
     -- ========================================================================
+    CREATE TABLE IF NOT EXISTS video_summaries (
+      video_id TEXT PRIMARY KEY REFERENCES videos(id) ON DELETE CASCADE,
+      course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      overview_md TEXT NOT NULL,
+      exam_focus_json TEXT DEFAULT '[]',
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS lecture_notes (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      start_sec REAL DEFAULT 0,
+      end_sec REAL DEFAULT 0,
+      topic TEXT NOT NULL,
+      content_md TEXT NOT NULL,
+      image_path TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS courseware_pages (
       id TEXT PRIMARY KEY,
       course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -190,6 +211,7 @@ export function initSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_kf_video ON raw_keyframes(video_id, shot_index);
     CREATE INDEX IF NOT EXISTS idx_tr_video ON raw_transcripts(video_id, seq);
     CREATE INDEX IF NOT EXISTS idx_cw_course_video ON courseware_pages(course_id, video_id, page_index);
+    CREATE INDEX IF NOT EXISTS idx_ln_video ON lecture_notes(video_id, seq);
     CREATE INDEX IF NOT EXISTS idx_kp_course ON knowledge_points(course_id, chapter);
     CREATE INDEX IF NOT EXISTS idx_quiz_course ON quizzes(course_id, chapter);
     CREATE INDEX IF NOT EXISTS idx_attempt_quiz ON quiz_attempts(quiz_id, created_at);
@@ -347,9 +369,37 @@ export function saveRawVideoVault(db, { video, keyframes, transcripts }) {
   return db.prepare('SELECT * FROM videos WHERE id = ?').get(video.id);
 }
 
-export function replaceCourseware(db, { course_id, video_id, pages }) {
+export function replaceCourseware(db, { course_id, video_id, overview_md, exam_focus, pages, lecture_notes }) {
   const ts = nowIso();
-  if (video_id) {
+  if (video_id && overview_md) {
+    db.prepare(`
+      INSERT INTO video_summaries (video_id, course_id, overview_md, exam_focus_json, updated_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(video_id) DO UPDATE SET overview_md = excluded.overview_md, exam_focus_json = excluded.exam_focus_json, updated_at = excluded.updated_at
+    `).run(video_id, course_id, overview_md, JSON.stringify(exam_focus || []), ts);
+  }
+  if (video_id && Array.isArray(lecture_notes) && lecture_notes.length > 0) {
+    db.prepare('DELETE FROM lecture_notes WHERE video_id = ?').run(video_id);
+    const insLn = db.prepare(`
+      INSERT INTO lecture_notes (id, course_id, video_id, seq, start_sec, end_sec, topic, content_md, image_path, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    lecture_notes.forEach((n, idx) => {
+      insLn.run(
+        n.id || makeId('ln'),
+        course_id,
+        video_id,
+        n.seq ?? (idx + 1),
+        n.start_sec ?? 0,
+        n.end_sec ?? 0,
+        n.topic,
+        n.content_md,
+        n.image_path || '',
+        ts
+      );
+    });
+  }
+  if (video_id && Array.isArray(pages) && pages.length > 0) {
     db.prepare('DELETE FROM courseware_pages WHERE course_id = ? AND video_id = ?').run(course_id, video_id);
   }
   const ins = db.prepare(`
@@ -357,7 +407,7 @@ export function replaceCourseware(db, { course_id, video_id, pages }) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const inserted = [];
-  pages.forEach((p, idx) => {
+  (pages || []).forEach((p, idx) => {
     const id = p.id || makeId('cw');
     ins.run(
       id,
@@ -377,7 +427,14 @@ export function replaceCourseware(db, { course_id, video_id, pages }) {
     );
     inserted.push(id);
   });
-  touchSyncVersion(db, 'courseware_pushed', course_id, `推送新课件（${pages.length} 页）`, pages[0]?.section_title || '');
+  const noteCount = Array.isArray(lecture_notes) ? lecture_notes.length : 0;
+  touchSyncVersion(
+    db,
+    'courseware_pushed',
+    course_id,
+    `整理好重点课件（${inserted.length} 页${noteCount ? ` + ${noteCount} 段精校讲义` : ''}）`,
+    pages?.[0]?.section_title || ''
+  );
   return inserted;
 }
 
@@ -531,6 +588,11 @@ export function getFullState(db) {
   const videos = db.prepare('SELECT * FROM videos ORDER BY episode_index ASC, ingested_at ASC').all();
   const keyframes = db.prepare('SELECT * FROM raw_keyframes ORDER BY video_id, shot_index ASC').all();
   const transcripts = db.prepare('SELECT * FROM raw_transcripts ORDER BY video_id, seq ASC').all();
+  const videoSummaries = db.prepare('SELECT * FROM video_summaries').all().map(r => ({
+    ...r,
+    exam_focus: safeJson(r.exam_focus_json, [])
+  }));
+  const lectureNotes = db.prepare('SELECT * FROM lecture_notes ORDER BY video_id, seq ASC').all();
   const courseware = db.prepare('SELECT * FROM courseware_pages ORDER BY page_index ASC').all().map(r => ({
     ...r,
     key_formulas: safeJson(r.key_formulas_json, [])
@@ -561,6 +623,8 @@ export function getFullState(db) {
     videos,
     keyframes,
     transcripts,
+    videoSummaries,
+    lectureNotes,
     courseware,
     knowledgePoints,
     quizzes,

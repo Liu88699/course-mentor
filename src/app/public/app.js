@@ -373,16 +373,18 @@
     const videos = st.videos;
 
     if (videos.length === 0 && st.cw.length === 0) {
-      const p = `帮我学一下这节网课：[粘贴B站或网课链接]，归类到《${course.name}》。先把老师原版板书截图和讲课原话原封不动存好，再把重点总结、图文课件和必考点发到复习软件里。`;
+      const p = `帮我学一下这节网课：[粘贴B站或网课链接]，归类到《${course.name}》。先把老师板书截图和讲课内容读一遍，帮我总结成干净准确的重点课件、逐段精校讲义和必考点发到复习软件里。`;
       return `<div class="empty-box">
         <h3>《${esc(course.name)}》还没有导入网课</h3>
-        <p>复制下面这句话，贴上网课链接发给 AI，它看完后会把课件和老师原版板书自动发到这里。</p>
+        <p>复制下面这句话，贴上网课链接发给 AI，它看完后会把重点总结、带板书的课件和精校讲义自动发到这里。</p>
         <div class="prompt-text" style="max-width:680px;margin:14px auto;">${esc(p)}</div>
         <button class="btn-primary btn-copy-prompt" data-prompt="${esc(p)}">📋 复制这句话发给 AI</button>
       </div>`;
     }
 
     const activeVid = state.selectedVideoId === 'all' ? videos[0] : videos.find(v => v.id === state.selectedVideoId) || videos[0];
+    const summaryObj = activeVid ? (state.data.videoSummaries || []).find(s => s.video_id === activeVid.id) : null;
+    const notesList = activeVid ? (state.data.lectureNotes || []).filter(n => n.video_id === activeVid.id) : [];
 
     const videoSelector = videos.length > 0 ? `
       <div class="filter-row">
@@ -400,12 +402,43 @@
     let bodyHtml = '';
     if (state.cwMode === 'ai') {
       const pages = activeVid ? st.cw.filter(p => !p.video_id || p.video_id === activeVid.id) : st.cw;
+      const askSummarize = `请结合《${course.name}》这节网课（${activeVid?.chapter || activeVid?.title || ''}）的老师板书截图和讲课内容，修正语音识别错别字，帮我重新总结一份本节课核心总览、分页图文课件和逐段精校讲义发到复习软件里。`;
+
+      const fullExportText = [
+        `# ${course.name} · ${activeVid?.chapter || activeVid?.title || ''}`,
+        summaryObj ? `\n## 本节课核心总结\n${summaryObj.overview_md}\n` : '',
+        summaryObj?.exam_focus?.length ? `## 期末必抓重点\n${summaryObj.exam_focus.map(x => `- ${x}`).join('\n')}\n` : '',
+        ...pages.map(p => `\n## 第 ${p.page_index} 页：${p.section_title} (${fmtTime(p.start_sec)}-${fmtTime(p.end_sec)})\n${p.summary_md}\n${(p.key_formulas || []).map(f => `$$${f}$$`).join('\n')}`)
+      ].filter(Boolean).join('\n');
+
+      const summaryCard = summaryObj ? `
+        <section class="section-card" style="border-left:4px solid var(--accent);background:linear-gradient(135deg,var(--bg-card),var(--accent-soft));">
+          <div class="section-head">
+            <div>
+              <h2>📌 本节课 AI 核心总结</h2>
+              <div class="section-desc">结合老师完整板书截图与讲课内容提炼，已修正语音同音错别字，只留干货</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn-ghost btn-copy-prompt" data-prompt="${esc(fullExportText)}">📋 复制整份课件</button>
+              <button class="btn-icon-sm btn-copy-prompt" data-prompt="${esc(askSummarize)}">✨ 让 AI 重新总结</button>
+            </div>
+          </div>
+          <div class="md-body">${renderMarkdownLight(summaryObj.overview_md)}</div>
+          ${(summaryObj.exam_focus && summaryObj.exam_focus.length) ? `
+            <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+              ${summaryObj.exam_focus.map(f => `<span class="pill pill-amber">🔥 ${esc(f)}</span>`).join('')}
+            </div>` : ''}
+        </section>
+      ` : '';
+
       if (pages.length === 0) {
         bodyHtml = `<div class="empty-box">
-          老师的板书和原话已经存好了！直接跟 AI 说：“把《${esc(course.name)}》刚存的那节课整理成重点课件和考点发到软件里”。
+          <h3>老师的板书截图已经准备好了</h3>
+          <p>语音转文字容易把数学/专业词听错，直接复制下面这句话发给 AI，它会结合板书截图替你总结成干净准确的课件发到这里。</p>
+          <button class="btn-primary btn-copy-prompt" data-prompt="${esc(askSummarize)}">✨ 复制话术，让 AI 总结并出课件</button>
         </div>`;
       } else {
-        bodyHtml = pages.map(p => `
+        bodyHtml = summaryCard + pages.map(p => `
           <article class="slide-card">
             ${p.image_path ? `
               <div class="slide-media js-zoom" data-src="${esc(p.image_path)}" data-cap="${esc(p.section_title)} · 视频 ${fmtTime(p.start_sec)}-${fmtTime(p.end_sec)}">
@@ -433,24 +466,26 @@
       }
     } else {
       const kfs = activeVid ? state.data.keyframes.filter(k => k.video_id === activeVid.id) : [];
-      const trs = activeVid ? state.data.transcripts.filter(t => t.video_id === activeVid.id) : [];
       const q = state.trSearch.trim().toLowerCase();
-      const filteredTrs = q ? trs.filter(t => t.text.toLowerCase().includes(q)) : trs;
+      const filteredNotes = q
+        ? notesList.filter(n => (n.topic + ' ' + n.content_md).toLowerCase().includes(q))
+        : notesList;
+      const askNotes = `请结合《${course.name}》这节网课（${activeVid?.chapter || activeVid?.title || ''}）的 老师板书截图，把整节课按时间段总结成干净、无语音错别字的逐段精校讲义并更新到软件里。`;
 
       bodyHtml = `
         <div class="purity-banner">
-          <span style="font-size:20px;">🔒</span>
+          <span style="font-size:20px;">✨</span>
           <div>
-            <strong>老师原版板书与原话（绝无瞎编）</strong>：
-            这里全部直接从网课视频里截取和听写，<b>不加任何 AI 自己的发挥或乱七八糟的内容</b>，复习时随时可以回来核对老师到底是怎么讲的。
+            <strong>真实板书截图 + AI 结合板书纠错总结</strong>：
+            原始语音转文字容易把数学和专业名词听错，所以这里只展示<strong>高清原版板书截图</strong>与 <strong>AI 对照板书核对后的干净讲义</strong>，紧扣原课、方便直接背诵复习。
           </div>
         </div>
 
         <div class="section-card">
           <div class="section-head">
             <div>
-              <h2>🖼️ 老师板书 / PPT 截图（共 ${kfs.length} 张）</h2>
-              <div class="section-desc">点任意一张图片就能高清放大看公式和板书</div>
+              <h2>🖼️ 老师完整板书 / PPT 截图（共 ${kfs.length} 张）</h2>
+              <div class="section-desc">点任意一张图片就能高清放大看公式和手写板书</div>
             </div>
           </div>
           <div class="kf-grid">
@@ -469,19 +504,30 @@
         <div class="section-card">
           <div class="section-head">
             <div>
-              <h2>🎙️ 老师讲课逐字原话（共 ${trs.length} 段${q ? `，找到 ${filteredTrs.length} 段` : ''}）</h2>
-              <div class="section-desc">保留老师完整原话和对应时间点，可以直接搜“必考”“定义”“例题”等关键词</div>
+              <h2>📝 AI 逐段总结讲义（共 ${notesList.length} 节${q ? `，找到 ${filteredNotes.length} 节` : ''}）</h2>
+              <div class="section-desc">AI 已结合上方老师板书修正所有同音错别字，保留每段对应时间点，可直接搜关键词</div>
             </div>
-            <input id="tr-search-input" class="search-input" placeholder="🔍 搜老师讲过的关键词..." value="${esc(state.trSearch)}" />
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input id="tr-search-input" class="search-input" placeholder="🔍 搜本节课知识点关键词..." value="${esc(state.trSearch)}" />
+              <button class="btn-icon-sm btn-copy-prompt" data-prompt="${esc(askNotes)}">✨ 让 AI 重新总结讲义</button>
+            </div>
           </div>
-          <div class="transcript-list">
-            ${filteredTrs.length === 0
-              ? `<div style="padding:20px;text-align:center;color:var(--text-muted);">没找到包含“${esc(state.trSearch)}”的讲课原话</div>`
-              : filteredTrs.map(t => `<div class="tr-row">
-                  <div class="tr-time">${fmtTime(t.start_sec)} – ${fmtTime(t.end_sec)}</div>
-                  <div>${esc(t.text)}</div>
-                </div>`).join('')}
-          </div>
+          ${notesList.length === 0
+            ? `<div class="empty-box">
+                <p>还没有生成本节课的 AI 精校讲义。</p>
+                <button class="btn-primary btn-copy-prompt" data-prompt="${esc(askNotes)}">📋 复制话术，让 AI 结合板书总结讲义</button>
+              </div>`
+            : (filteredNotes.length === 0
+              ? `<div style="padding:20px;text-align:center;color:var(--text-muted);">没找到包含“${esc(state.trSearch)}”的讲义段落</div>`
+              : `<div class="transcript-list" style="max-height:none;">
+                  ${filteredNotes.map(n => `<div class="tr-row" style="grid-template-columns:110px 1fr;padding:12px 16px;">
+                    <div class="tr-time">${fmtTime(n.start_sec)} – ${fmtTime(n.end_sec)}</div>
+                    <div>
+                      <div style="font-weight:800;font-size:14px;color:var(--text-main);margin-bottom:4px;">${esc(n.topic)}</div>
+                      <div class="md-body" style="font-size:13.5px;">${renderMarkdownLight(n.content_md)}</div>
+                    </div>
+                  </div>`).join('')}
+                </div>`)}
         </div>
       `;
     }
@@ -490,8 +536,8 @@
       <div class="section-card" style="padding:14px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
           <div class="seg-switch">
-            <button class="seg-btn${state.cwMode === 'ai' ? ' active' : ''}" data-cwmode="ai">✨ 整理好的重点课件（${st.cw.length} 页）</button>
-            <button class="seg-btn${state.cwMode === 'raw' ? ' active' : ''}" data-cwmode="raw">🔒 老师原版板书与原话</button>
+            <button class="seg-btn${state.cwMode === 'ai' ? ' active' : ''}" data-cwmode="ai">✨ AI 重点课件与总结（${st.cw.length} 页）</button>
+            <button class="seg-btn${state.cwMode === 'raw' ? ' active' : ''}" data-cwmode="raw">🖼️ 完整板书与逐段讲义（${notesList.length} 节）</button>
           </div>
           ${activeVid?.source_url ? `<a href="${esc(activeVid.source_url)}" target="_blank" rel="noreferrer" class="btn-ghost" style="text-decoration:none;">🔗 打开原网课视频</a>` : ''}
         </div>
@@ -723,7 +769,7 @@
       {
         num: '1',
         doTitle: '你把网课链接发给 AI',
-        getDesc: '你会得到：老师原版板书截图 + 讲课逐字原话（绝不瞎编）+ 整理好的重点课件和必考点，自动按科目分好类出现在软件里。'
+        getDesc: '你会得到：高清老师原版板书截图 + AI 对照板书纠错后总结的重点课件、逐段精校讲义和必考点，自动按科目分好类出现在软件里。'
       },
       {
         num: '2',
@@ -746,8 +792,8 @@
       {
         badge: '① 导入网课',
         cls: 'pill-blue',
-        title: '你做：贴网课链接 → 得到：原版笔记 + 图文课件 + 考点',
-        text: `帮我看一下这节网课：[粘贴B站或网课链接，多集可写第几集]，放到《${activeCourse}》里。先把老师原版板书截图和讲课原话保存好，再把重点总结、带板书的课件和必考点发到软件里。`
+        title: '你做：贴网课链接 → 得到：高清板书 + AI 精编课件与讲义',
+        text: `帮我看一下这节网课：[粘贴B站或网课链接，多集可写第几集]，放到《${activeCourse}》里。请对照老师原版板书截图修正语音错别字，把本节课核心总结、带板书的重点课件、逐段精校讲义和必考点发到软件里。`
       },
       {
         badge: '② 一步步带学',
