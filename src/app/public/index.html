@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>课导 · 大学生期末复习 AI 导师</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Course Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🎓</div>
+        <div class="brand-text">
+          <div class="brand-name">课导 <span class="brand-cn">期末复习</span></div>
+          <div class="brand-sub">AI 先学网课 · 再精准教你</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-head">
+        <span>我的期末科目</span>
+        <button id="btn-new-course" class="btn-icon-sm" title="添加一门新科目">＋ 加科目</button>
+      </div>
+
+      <nav id="course-list" class="course-list"></nav>
+
+      <div class="sidebar-footer">
+        <button id="btn-open-guide" class="nav-utility-btn">
+          <span>📖</span>
+          <div>
+            <div class="u-title">使用教程与提问模板</div>
+            <div class="u-sub">点开看：我做什么 → 得到什么</div>
+          </div>
+        </button>
+        <button id="btn-open-doctor" class="nav-utility-btn">
+          <span>🔧</span>
+          <div>
+            <div class="u-title">检查软件是否正常</div>
+            <div class="u-sub">一键看看各项功能有没有装好</div>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div id="active-course-badge" class="course-title-row">
+            <span class="active-icon">📘</span>
+            <div>
+              <h1 id="active-course-name">欢迎使用课导</h1>
+              <div id="active-course-meta" class="meta-line">把网课链接发给你的 AI 助手，整理好的课件与考点会自动出现在这里</div>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div id="mcp-pill" class="mcp-pill" title="AI 整理好课件、批改完题目后会自动同步到这里">
+            <span class="pulse-dot"></span>
+            <span id="mcp-pill-text">已连上 AI 助手</span>
+          </div>
+          <button id="btn-topbar-guide" class="btn-ghost">💬 怎么跟 AI 说话</button>
+          <button id="btn-theme-toggle" class="btn-theme" title="切换白天 / 护眼黑夜模式">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label">黑夜</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Tab Bar (Hidden when viewing Tutorial) -->
+      <div id="course-tabs" class="tabs-bar">
+        <button class="tab-btn active" data-tab="overview">📊 复习总览</button>
+        <button class="tab-btn" data-tab="courseware">📑 课件与原版笔记</button>
+        <button class="tab-btn" data-tab="knowledge">🎯 考点与掌握度</button>
+        <button class="tab-btn" data-tab="quizzes">✍️ 刷题与错题本</button>
+        <button class="tab-btn" data-tab="reports">📈 学习报告</button>
+      </div>
+
+      <!-- Dynamic Main Content -->
+      <main id="main-content" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Image Lightbox Modal -->
+  <div id="lightbox" class="modal-backdrop hidden">
+    <div class="lightbox-card">
+      <div class="lightbox-head">
+        <span id="lightbox-caption">老师板书截图</span>
+        <button id="lightbox-close" class="btn-ghost">✕ 关闭</button>
+      </div>
+      <img id="lightbox-img" src="" alt="老师板书截图" />
+    </div>
+  </div>
+
+  <!-- New Course Modal -->
+  <div id="modal-course" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>添加一门期末科目</h3>
+        <button id="modal-course-close" class="btn-ghost">✕</button>
+      </div>
+      <form id="form-new-course" class="form-grid">
+        <label>
+          <span>科目名称 *</span>
+          <input name="name" required placeholder="例如：高等数学(上) / 线性代数 / 数据结构" />
+        </label>
+        <div class="form-row-2">
+          <label>
+            <span>学科类别</span>
+            <select name="category">
+              <option value="公共数学">公共数学</option>
+              <option value="计算机核心">计算机核心</option>
+              <option value="理工专业必修">理工专业必修</option>
+              <option value="经管/人文必修">经管/人文必修</option>
+              <option value="公共政治/英语">公共政治/英语</option>
+            </select>
+          </label>
+          <label>
+            <span>期末考试日期</span>
+            <input type="date" name="exam_date" />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label>
+            <span>科目图标</span>
+            <select name="icon">
+              <option value="📐">📐 数学 / 推导</option>
+              <option value="💻">💻 计算机 / 代码</option>
+              <option value="⚛️">⚛️ 物理 / 理工</option>
+              <option value="🧪">🧪 化学 / 生物</option>
+              <option value="📚">📚 思政 / 人文</option>
+              <option value="🌐">🌐 外语 / 综合</option>
+            </select>
+          </label>
+          <label>
+            <span>卡片颜色</span>
+            <select name="color">
+              <option value="#2563EB">学院蓝</option>
+              <option value="#0D9488">薄荷绿</option>
+              <option value="#7C3AED">优雅紫</option>
+              <option value="#D97706">暖阳橙</option>
+              <option value="#E11D48">活力红</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          <span>复习计划备注</span>
+          <input name="description" placeholder="例如：期末重点刷完前 6 章，配合课后习题" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-course" class="btn-ghost">取消</button>
+          <button type="submit" class="btn-primary">添加科目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Health Check Modal -->
+  <div id="modal-doctor" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>🔧 软件功能检查</h3>
+        <button id="modal-doctor-close" class="btn-ghost">✕</button>
+      </div>
+      <div id="doctor-body" class="doctor-body">正在逐项检查软件功能是否正常...</div>
+      <div class="modal-actions">
+        <button id="btn-rerun-doctor" class="btn-primary">重新检查</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "name": "course-mentor",
+  "version": "0.1.0",
+  "description": "大学生期末复习 AI 导师：让 AI 先学一遍你的网课，提取纯原片板书与逐字稿建立零污染知识库，再通过 MCP 推送课件、考点、刷题批改与学习报告到独立学习 App。",
+  "type": "module",
+  "license": "MIT",
+  "author": "Liu88699",
+  "homepage": "https://github.com/Liu88699/course-mentor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liu88699/course-mentor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Liu88699/course-mentor/issues"
+  },
+  "keywords": [
+    "ai-tutor",
+    "mcp",
+    "study-assistant",
+    "bilibili",
+    "course-notes",
+    "exam-prep",
+    "popost"
+  ],
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "bin": {
+    "course-mentor": "./bin/course-mentor.mjs"
+  },
+  "scripts": {
+    "doctor": "node ./bin/course-mentor.mjs doctor",
+    "serve": "node ./bin/course-mentor.mjs serve",
+    "mcp": "node ./bin/course-mentor.mjs mcp",
+    "ingest": "node ./bin/course-mentor.mjs ingest",
+    "smoke-test": "node ./bin/course-mentor.mjs smoke-test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.2"
+  }
+}
